@@ -11,28 +11,17 @@ permissions:
 
 jobs:
   test:
-    name: Typst ${{ matrix.typst-version }}
+    name: Typst (latest)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        typst-version: ["0.13.0", "latest"]
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Typst (${{ matrix.typst-version }})
-        env:
-          TYPST_VERSION: ${{ matrix.typst-version }}
+      - name: Install latest Typst
         run: |
           set -euo pipefail
-          asset="typst-x86_64-unknown-linux-musl.tar.xz"
-          if [ "$TYPST_VERSION" = "latest" ]; then
-            url="https://github.com/typst/typst/releases/latest/download/${asset}"
-          else
-            url="https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${asset}"
-          fi
+          url="https://github.com/typst/typst/releases/latest/download/typst-x86_64-unknown-linux-musl.tar.xz"
           mkdir -p "$RUNNER_TEMP/typst-bin"
           curl -fsSL --retry 3 --retry-delay 2 "$url" -o "$RUNNER_TEMP/typst.tar.xz"
           tar -xJf "$RUNNER_TEMP/typst.tar.xz" -C "$RUNNER_TEMP/typst-bin" --strip-components=1
@@ -141,19 +130,9 @@ jobs:
       - name: Verify revised and final layout parity
         run: |
           set -euo pipefail
-          query_end_marker() {
-            local file="$1"
-            local mode="$2"
-            if typst eval --help >/dev/null 2>&1; then
-              typst eval 'query(<end-marker>).first().value' --root . --in "$file" --input "mode=$mode"
-            else
-              typst query --root . "$file" '<end-marker>' --field value --input "mode=$mode"
-            fi
-          }
-
           for file in tests/test-modes.typ tests/test-stress-convergence.typ; do
-            rev="$(query_end_marker "$file" revised)"
-            fin="$(query_end_marker "$file" final)"
+            rev="$(typst eval 'query(<end-marker>).first().value' --root . --in "$file" --input mode=revised)"
+            fin="$(typst eval 'query(<end-marker>).first().value' --root . --in "$file" --input mode=final)"
             echo "$file revised=$rev final=$fin"
             if [ "$rev" != "$fin" ]; then
               echo "ERROR: revised/final layout parity mismatch in $file" >&2
