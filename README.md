@@ -66,7 +66,7 @@ typst compile main.typ --input mode=final
 
 ### Initialization
 
-```typst
+```typst no-run
 #show: zebra-init.with(
   mode: "draft",                       // "draft" | "diff" | "revised" | "final"
   numbering: true,                     // Per-type sequential numbering
@@ -91,7 +91,7 @@ typst compile main.typ --input mode=final
 
 Pass a dictionary with any combination of `"types"`, `"by"`, and `"tags"`. Each key accepts `auto`, `none`, a single string, or an array of strings:
 
-```typst
+```typst no-run
 #show: zebra-init.with(
   filter: (types: ("todo", "replace"), by: "alice", tags: ("R1-Q1", "R1-Q2")),
 )
@@ -107,7 +107,7 @@ Each key in `types:` maps a built-in or custom mark name to a dictionary support
 
 If your template uses dark-background heading banners, override mark colors via `types:` for readable contrast.
 
-```typst
+```typst no-run
 #show: zebra-init.with(
   types: (
     todo: (color: orange.darken(10%), symbol: [!]),
@@ -121,7 +121,7 @@ If your template uses dark-background heading banners, override mark colors via 
 
 `lang: auto` follows `text.lang` (`"zh"` for Chinese, `"en"` otherwise). You can force `"en"` or `"zh"`, or pass a partial dictionary merged onto the active language:
 
-```typst
+```typst no-run
 #show: zebra-init.with(
   lang: (
     summary-title: "Review Notes",
@@ -141,7 +141,7 @@ If your template uses dark-background heading banners, override mark colors via 
 
 ### Notes & Custom Types
 
-```typst
+```typst no-run
 #todo(by: none, on: none, tag: none)[body]
 #fixed(by: none, on: none, tag: none)[body]
 #comment(by: none, on: none, tag: none)[body]
@@ -159,7 +159,7 @@ If your template uses dark-background heading banners, override mark colors via 
 
 ### Track Changes
 
-```typst
+```typst no-run
 #add(by: none, tag: none, note: none)[new text]
 #del(by: none, tag: none, note: none, block: false)[deleted text]
 #replace(by: none, tag: none, note: none)[old text][new text]

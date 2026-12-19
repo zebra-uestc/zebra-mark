@@ -16,7 +16,7 @@ keywords = [
   "margin-notes",
 ]
 categories = ["utility", "components"]
-compiler = "0.15.1"
+compiler = "0.15.0"
 exclude = [
   "/AGENTS.md",
   "/assets",
@@ -27,3 +27,6 @@ exclude = [
   "*.pdf",
   "*.png",
 ]
+
+[tool.package-check.lints]
+"src/kebab-case" = { allow.matches = ["_.*"] }
