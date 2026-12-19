@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Typst ${{ matrix.typst-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        typst-version: ["0.13.0", "latest"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Typst (${{ matrix.typst-version }})
+        env:
+          TYPST_VERSION: ${{ matrix.typst-version }}
+        run: |
+          set -euo pipefail
+          asset="typst-x86_64-unknown-linux-musl.tar.xz"
+          if [ "$TYPST_VERSION" = "latest" ]; then
+            url="https://github.com/typst/typst/releases/latest/download/${asset}"
+          else
+            url="https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/${asset}"
+          fi
+          mkdir -p "$RUNNER_TEMP/typst-bin"
+          curl -fsSL --retry 3 --retry-delay 2 "$url" -o "$RUNNER_TEMP/typst.tar.xz"
+          tar -xJf "$RUNNER_TEMP/typst.tar.xz" -C "$RUNNER_TEMP/typst-bin" --strip-components=1
+          echo "$RUNNER_TEMP/typst-bin" >> "$GITHUB_PATH"
+
+      - name: Print Typst version
+        run: typst --version
+
+      - name: Compile examples
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/out.pdf"
+          for mode in draft diff revised final; do
+            typst compile --root . examples/demo.typ "$out" --input "mode=$mode"
+            typst compile --root . examples/demo-twocol.typ "$out" --input "mode=$mode"
+          done
+          typst compile --root . examples/demo.typ "$out" --input mode=draft --input lang=zh --input sort=author
+
+      - name: Run positive tests
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/out.pdf"
+
+          for mode in draft diff revised final; do
+            typst compile --root . tests/test-modes.typ "$out" --input "mode=$mode"
+            typst compile --root . tests/test-notes-refs.typ "$out" --input "mode=$mode"
+            typst compile --root . tests/test-customization-i18n.typ "$out" --input "mode=$mode"
+            for style in ieee chicago-notes; do
+              typst compile --root . tests/test-outline-bookmark.typ "$out" --input "mode=$mode" --input "bib-style=$style"
+            done
+          done
+
+          typst compile --root . tests/test-notes-refs.typ "$out" --input mode=draft --input numbering=false
+          typst compile --root . tests/test-notes-refs.typ "$out" --input mode=draft --input filter-out=true
+
+          typst compile --root . tests/test-margins-twocol.typ "$out"
+          for variant in \
+            outside left right align-right ratio-rel-margin nearest-cols narrow \
+            tiny-margin bottom-clamp tag-trunc custom-fg custom-fg-outside \
+            custom-fg-before custom-fg-after binding-rtl rtl-auto ar-auto-rtl \
+            em-margin auto-height revised-dedup thesis-pages; do
+            typst compile --root . tests/test-margins-geometry.typ "$out" --input "variant=$variant"
+          done
+
+          for sort in document type author; do
+            typst compile --root . tests/test-filter-sort.typ "$out" --input "sort=$sort"
+          done
+          typst compile --root . tests/test-filter-sort.typ "$out" --input alice=true
+
+          for filter in all types-str types-arr by tags combo; do
+            for mode in draft revised; do
+              typst compile --root . tests/test-filters.typ "$out" --input "filter=$filter" --input "mode=$mode"
+            done
+          done
+
+          typst compile --root . tests/test-customization-i18n.typ "$out" --input mode=draft --input hl-none=true
+          typst compile --root . tests/test-customization-i18n.typ "$out" --input mode=draft --input doc-lang=zh --input lang=en
+          typst compile --root . tests/test-customization-i18n.typ "$out" --input mode=draft --input doc-lang=en --input lang=zh
+
+          typst compile --root . tests/test-no-init.typ "$out"
+          typst compile --root . tests/test-empty.typ "$out" --input case=zero --input mode=draft
+          typst compile --root . tests/test-empty.typ "$out" --input case=zero --input mode=final
+          typst compile --root . tests/test-empty.typ "$out" --input case=no-match --input mode=draft
+
+          for mode in draft revised final; do
+            typst compile --root . tests/test-stress-convergence.typ "$out" --input "mode=$mode"
+          done
+
+          for combo in draft-draft draft-revised strict-override margin-none; do
+            typst compile --root . tests/test-double-init.typ "$out" --input "combo=$combo"
+          done
+
+          typst compile --root . tests/test-strict.typ "$out" --input mode=final --input unresolved=false
+          typst compile --root . tests/test-strict.typ "$out" --input mode=final --input case=ref-in-note
+          typst compile --root . tests/test-strict.typ "$out" --input mode=final --input case=strict-types-none
+          typst compile --root . tests/test-strict.typ "$out" --input mode=draft --input unresolved=true
+          typst compile --root . tests/test-strict.typ "$out" --input mode=diff --input unresolved=true
+
+      - name: Run expected-failure strict and validation tests
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/out.pdf"
+          expect_fail() {
+            if typst compile --root . tests/test-strict.typ "$out" "$@" >/dev/null 2>&1; then
+              echo "ERROR: expected compilation failure for: $*" >&2
+              exit 1
+            fi
+          }
+
+          expect_fail --input mode=final --input unresolved=true
+          expect_fail --input mode=revised --input case=placeholder
+          expect_fail --input mode=final --input case=custom
+          expect_fail --input mode=final --input case=filtered-todo
+          expect_fail --input mode=final --input case=dangling-ref
+          expect_fail --input mode=revised --input case=dangling-ref-revised
+          expect_fail --input mode=draft --input case=non-mark-ref
+          expect_fail --input mode=draft --input case=missing-ref
+
+          for case in \
+            invalid-mode invalid-sort invalid-margin invalid-summary invalid-filter \
+            invalid-lang invalid-new-note-empty invalid-new-note-builtin \
+            invalid-summary-sort invalid-summary-filter invalid-margin-layer; do
+            expect_fail --input "case=$case"
+          done
+
+      - name: Verify revised and final layout parity
+        run: |
+          set -euo pipefail
+          query_end_marker() {
+            local file="$1"
+            local mode="$2"
+            if typst eval --help >/dev/null 2>&1; then
+              typst eval 'query(<end-marker>).first().value' --root . --in "$file" --input "mode=$mode"
+            else
+              typst query --root . "$file" '<end-marker>' --field value --input "mode=$mode"
+            fi
+          }
+
+          for file in tests/test-modes.typ tests/test-stress-convergence.typ; do
+            rev="$(query_end_marker "$file" revised)"
+            fin="$(query_end_marker "$file" final)"
+            echo "$file revised=$rev final=$fin"
+            if [ "$rev" != "$fin" ]; then
+              echo "ERROR: revised/final layout parity mismatch in $file" >&2
+              exit 1
+            fi
+          done
