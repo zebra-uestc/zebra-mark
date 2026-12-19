@@ -44,7 +44,7 @@ Keep the package simple, non-intrusive, and layout-stable. Preserve these invari
 
 ## Verification
 
-Run verification directly with the cross-platform `typst` CLI (library supports Typst 0.13+; `typst eval` requires 0.15+, use `typst query` on 0.13–0.14). Write outputs outside the repository (e.g., `../zebra-check.pdf` or any temp path) so no build artifacts remain in the working tree:
+Run verification directly with the cross-platform `typst` CLI (Typst 0.15.1+). Write outputs outside the repository (e.g., `../zebra-check.pdf` or any temp path) so no build artifacts remain in the working tree:
 
 ```sh
 # Compile examples across all 4 modes
@@ -130,12 +130,8 @@ typst compile --root . tests/test-strict.typ ../zebra-check.pdf --input case=inv
 typst compile --root . tests/test-strict.typ ../zebra-check.pdf --input case=invalid-new-note-builtin
 
 # Verify revised/final layout parity
-# Typst 0.15+:
 typst eval 'query(<end-marker>).first().value' --root . --in tests/test-modes.typ --input mode=revised
 typst eval 'query(<end-marker>).first().value' --root . --in tests/test-modes.typ --input mode=final
-# Typst 0.13–0.14:
-typst query --root . tests/test-modes.typ '<end-marker>' --field value --input mode=revised
-typst query --root . tests/test-modes.typ '<end-marker>' --field value --input mode=final
 ```
 
 Always confirm:

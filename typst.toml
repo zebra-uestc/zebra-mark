@@ -16,7 +16,7 @@ keywords = [
   "margin-notes",
 ]
 categories = ["utility", "components"]
-compiler = "0.13.0"
+compiler = "0.15.1"
 exclude = [
   "/AGENTS.md",
   "/examples",

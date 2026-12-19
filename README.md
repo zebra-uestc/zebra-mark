@@ -182,11 +182,7 @@ If your template uses dark-background heading banners, override mark colors via 
 Every mark emits a `<zebra-mark>` `metadata` element containing `kind`, `category`, `visible`, `margin-visible`, `by`, `tags`, `body`, `old`, `anchor`, `note`, `color`, `del-color`, `fill`, `symbol`, and `is-block`.
 
 ```sh
-# Typst 0.15+
 typst eval 'query(<zebra-mark>)' --in main.typ
-
-# Typst 0.13–0.14
-typst query main.typ '<zebra-mark>'
 ```
 
 ## Development
