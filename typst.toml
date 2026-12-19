@@ -19,6 +19,7 @@ categories = ["utility", "components"]
 compiler = "0.15.1"
 exclude = [
   "/AGENTS.md",
+  "/assets",
   "/examples",
   "/tests",
   "/.github",
