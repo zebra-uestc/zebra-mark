@@ -1,0 +1,9 @@
+# Rendered outputs
+*.pdf
+*.png
+*.svg
+!assets/logo.svg
+
+# OS metadata
+.DS_Store
+Thumbs.db
